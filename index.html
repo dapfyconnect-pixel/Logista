@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Dapfy Enterprise - Painel do Lojista</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --success: #10b981;
+            --danger: #ef4444;
+            --border: #e2e8f0;
+            --sidebar-width: 260px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--bg); color: var(--text-main); height: 100vh; overflow: hidden; }
+
+        /* --- AUTH SCREEN --- */
+        #auth-screen { position: fixed; inset: 0; background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%); z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .auth-card { background: var(--surface); width: 100%; max-width: 420px; padding: 40px; border-radius: 24px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.15); border: 1px solid #fff; }
+        .pass-container { position: relative; }
+        .toggle-pass { position: absolute; right: 12px; top: 38px; cursor: pointer; font-size: 1.2rem; opacity: 0.5; }
+
+        /* --- DASHBOARD LAYOUT --- */
+        #app-interface { display: none; height: 100vh; width: 100vw; flex-direction: row; }
+        .navigation { background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; width: var(--sidebar-width); padding: 24px 16px; z-index: 1000; }
+        .nav-brand { font-size: 1.2rem; font-weight: 800; color: var(--primary); margin-bottom: 40px; padding-left: 12px; }
+        .nav-item { border: none; background: none; color: var(--text-muted); display: flex; align-items: center; gap: 12px; padding: 14px 12px; border-radius: 12px; cursor: pointer; transition: 0.2s; font-size: 0.9rem; font-weight: 600; margin-bottom: 4px; width: 100%; text-align: left; }
+        .nav-item.active { background: #f1f0ff; color: var(--primary); }
+
+        .main-wrapper { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .app-header { padding: 20px 32px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+        .app-content { flex: 1; overflow-y: auto; padding: 32px; }
+        .content-container { max-width: 800px; margin: 0 auto; }
+
+        .card { background: var(--surface); border-radius: 16px; padding: 32px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.05); margin-bottom: 24px; }
+        .view { display: none; }
+        .view.active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .form-group { margin-bottom: 20px; position: relative; }
+        label { display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; }
+        input, textarea { width: 100%; padding: 14px; border-radius: 10px; border: 1px solid var(--border); font-size: 1rem; outline: none; }
+        input:focus { border-color: var(--primary); }
+
+        .btn { width: 100%; padding: 16px; border-radius: 12px; border: none; font-weight: 700; cursor: pointer; transition: 0.2s; font-size: 1rem; }
+        .btn-primary { background: var(--primary); color: white; }
+        .stat-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 16px; padding: 24px; text-align: center; margin: 20px 0; }
+        .stat-value { font-size: 2rem; font-weight: 800; color: var(--text-main); }
+        .log-row { display: flex; justify-content: space-between; padding: 16px; border-bottom: 1px solid #f1f5f9; }
+
+        #new-client-alert { display:none; background: #eef2ff; padding: 15px; border-radius: 12px; border: 1px solid #c7d2fe; margin-bottom: 20px; text-align: center; }
+
+        @media (max-width: 850px) {
+            .navigation { position: fixed; bottom: 0; left: 0; right: 0; width: 100%; height: 70px; flex-direction: row; padding: 0; border-top: 1px solid var(--border); border-right: none; }
+            .nav-brand { display: none; }
+            .nav-item { flex-direction: column; gap: 4px; font-size: 0.6rem; padding: 10px; margin-bottom: 0; text-align: center; }
+            .app-content { padding: 20px 16px 90px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="auth-screen">
+        <div class="auth-card">
+            <div style="text-align:center; margin-bottom: 30px;">
+                <h2 style="color:var(--primary); font-weight:800;">Dapfy Enterprise</h2>
+                <p id="auth-subtitle" style="color:var(--text-muted); font-size:0.9rem;">Acesse sua conta</p>
+            </div>
+            <div class="form-group">
+                <label>E-mail da Empresa</label>
+                <input type="email" id="auth-email" placeholder="admin@loja.com">
+            </div>
+            <div class="form-group pass-container">
+                <label>Senha</label>
+                <input type="password" id="auth-pass" placeholder="••••••••">
+                <span class="toggle-pass" onclick="togglePass('auth-pass')">👁️</span>
+            </div>
+            <div id="confirm-pass-group" class="form-group pass-container" style="display: none;">
+                <label>Repetir Senha</label>
+                <input type="password" id="auth-pass-confirm" placeholder="••••••••">
+                <span class="toggle-pass" onclick="togglePass('auth-pass-confirm')">👁️</span>
+            </div>
+            <button class="btn btn-primary" onclick="processAuth()" id="auth-btn">Entrar</button>
+            <p id="auth-toggle-msg" style="text-align:center; margin-top:20px; font-size:0.85rem; color:var(--text-muted);">
+                Ainda não usa Dapfy? <span style="color:var(--primary); cursor:pointer; font-weight:700" onclick="toggleAuth()">Cadastrar Loja</span>
+            </p>
+        </div>
+    </div>
+
+    <div id="app-interface">
+        <nav class="navigation">
+            <div class="nav-brand">Dapfy</div>
+            <button class="nav-item active" onclick="tab('venda', this)">💰<span>Venda</span></button>
+            <button class="nav-item" onclick="tab('resgate', this)">🎁<span>Resgate</span></button>
+            <button class="nav-item" onclick="tab('logs', this)">📋<span>Histórico</span></button>
+            <button class="nav-item" onclick="tab('ajustes', this)">⚙️<span>Ajustes</span></button>
+        </nav>
+
+        <div class="main-wrapper">
+            <header class="app-header">
+                <h2 id="store-title" style="font-size:1rem">Painel Administrativo</h2>
+                <button onclick="auth.signOut()" style="background:none; border:none; color:var(--danger); font-weight:700; cursor:pointer">Sair</button>
+            </header>
+
+            <main class="app-content">
+                <div class="content-container">
+                    
+                    <div class="view active" id="view-venda">
+                        <div class="card">
+                            <div class="form-group">
+                                <label>CPF do Cliente</label>
+                                <input type="tel" id="v-cpf" placeholder="00000000000" maxlength="11" oninput="checkClientExists()">
+                            </div>
+                            <div id="new-client-alert">
+                                <p style="color:var(--primary); font-weight: 700; font-size: 0.85rem;">Novo cliente detectado!</p>
+                                <p style="color:var(--text-muted); font-size: 0.75rem;">O cadastro será criado automaticamente ao confirmar.</p>
+                            </div>
+                            <div class="form-group">
+                                <label>Valor da Venda (R$)</label>
+                                <input type="number" id="v-val" placeholder="0.00" oninput="livePreview()">
+                            </div>
+                            <div id="preview-box" class="stat-box" style="display:none">
+                                <label>Novo Cashback</label>
+                                <div class="stat-value" id="preview-val" style="color:var(--primary)">R$ 0,00</div>
+                            </div>
+                            <button class="btn btn-primary" onclick="saveCredit()" id="btn-save-credit">Confirmar Cashback</button>
+                        </div>
+                    </div>
+
+                    <div class="view" id="view-resgate">
+                        <div class="card">
+                            <div class="form-group">
+                                <label>CPF do Cliente</label>
+                                <input type="tel" id="r-cpf" placeholder="00000000000" maxlength="11" oninput="loadUserData()">
+                            </div>
+                            <div class="stat-box">
+                                <label>Saldo Disponível</label>
+                                <div class="stat-value" id="r-balance" style="color:var(--success)">R$ 0,00</div>
+                            </div>
+                            <button id="r-btn" class="btn btn-primary" style="background:var(--danger)" onclick="confirmRedeem()" disabled>Resgatar e Limpar Histórico</button>
+                        </div>
+                    </div>
+
+                    <div class="view" id="view-logs">
+                        <div class="card" id="log-list" style="padding:0">
+                            <p style="padding:40px; text-align:center; color:var(--text-muted)">Consulte um CPF no Resgate para visualizar.</p>
+                        </div>
+                    </div>
+
+                    <div class="view" id="view-ajustes">
+                        <div class="card">
+                            <div class="form-group"><label>Nome da Loja</label><input type="text" id="cfg-name"></div>
+                            <div class="form-group"><label>Cashback (%)</label><input type="number" id="cfg-perc"></div>
+                            <div class="form-group"><label>Mural de Ofertas</label><textarea id="cfg-promo" rows="4" placeholder="Escreva aqui promoções que aparecerão no app do cliente..."></textarea></div>
+                            <button class="btn btn-primary" style="margin-top: 10px;" onclick="saveCfg()">Salvar Alterações</button>
+                        </div>
+                    </div>
+
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyARneDvoMfo3je7Tej239ZE-fE9SOh6sAo",
+            authDomain: "dapfycashback.firebaseapp.com",
+            projectId: "dapfycashback",
+            storageBucket: "dapfycashback.firebasestorage.app",
+            messagingSenderId: "981215572608",
+            appId: "1:981215572608:web:e253af0a9d8df4de7bec65"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        let isReg = false;
+        let currentUser = null;
+        let storeConfig = { perc: 10, name: "Minha Loja" };
+
+        function togglePass(id) {
+            const el = document.getElementById(id);
+            el.type = el.type === "password" ? "text" : "password";
+        }
+
+        function toggleAuth() {
+            isReg = !isReg;
+            document.getElementById('auth-btn').innerText = isReg ? 'Criar Minha Empresa' : 'Entrar';
+            document.getElementById('confirm-pass-group').style.display = isReg ? 'block' : 'none';
+            document.getElementById('auth-toggle-msg').innerHTML = isReg ? 
+                'Já tem conta? <span onclick="toggleAuth()" style="color:var(--primary);cursor:pointer;font-weight:700">Entrar</span>' : 
+                'Ainda não usa Dapfy? <span onclick="toggleAuth()" style="color:var(--primary);cursor:pointer;font-weight:700">Cadastrar Loja</span>';
+        }
+
+        async function processAuth() {
+            const email = document.getElementById('auth-email').value;
+            const pass = document.getElementById('auth-pass').value;
+            try {
+                if (isReg) {
+                    const res = await auth.createUserWithEmailAndPassword(email, pass);
+                    await db.collection("logistas").doc(res.user.uid).set({ name: "Minha Loja", perc: 10, promo: "" });
+                } else {
+                    await auth.signInWithEmailAndPassword(email, pass);
+                }
+            } catch (e) { alert("Erro ao acessar conta."); }
+        }
+
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                currentUser = user;
+                document.getElementById('auth-screen').style.display = 'none';
+                document.getElementById('app-interface').style.display = 'flex';
+                loadStoreConfigs();
+            } else {
+                document.getElementById('auth-screen').style.display = 'flex';
+                document.getElementById('app-interface').style.display = 'none';
+            }
+        });
+
+        async function loadStoreConfigs() {
+            const doc = await db.collection("logistas").doc(currentUser.uid).get();
+            if (doc.exists) {
+                storeConfig = doc.data();
+                document.getElementById('store-title').innerText = storeConfig.name;
+                document.getElementById('cfg-name').value = storeConfig.name;
+                document.getElementById('cfg-perc').value = storeConfig.perc;
+                document.getElementById('cfg-promo').value = storeConfig.promo || "";
+            }
+        }
+
+        async function saveCfg() {
+            const data = {
+                name: document.getElementById('cfg-name').value,
+                perc: parseFloat(document.getElementById('cfg-perc').value),
+                promo: document.getElementById('cfg-promo').value
+            };
+            await db.collection("logistas").doc(currentUser.uid).update(data);
+            alert("Configurações salvas!");
+            loadStoreConfigs();
+        }
+
+        async function checkClientExists() {
+            const cpf = document.getElementById('v-cpf').value.replace(/\D/g,'');
+            const alertBox = document.getElementById('new-client-alert');
+            if (cpf.length === 11) {
+                const doc = await db.collection("logistas").doc(currentUser.uid).collection("clientes").doc(cpf).get();
+                if (doc.exists) {
+                    alertBox.style.display = 'none';
+                } else {
+                    alertBox.style.display = 'block';
+                }
+            } else {
+                alertBox.style.display = 'none';
+            }
+        }
+
+        function livePreview() {
+            const val = parseFloat(document.getElementById('v-val').value) || 0;
+            const bonus = val * (storeConfig.perc / 100);
+            document.getElementById('preview-box').style.display = val > 0 ? 'block' : 'none';
+            document.getElementById('preview-val').innerText = "R$ " + bonus.toFixed(2).replace('.', ',');
+        }
+
+        async function saveCredit() {
+            const cpf = document.getElementById('v-cpf').value.replace(/\D/g,'');
+            const val = parseFloat(document.getElementById('v-val').value);
+            
+            if (!cpf || cpf.length !== 11) return alert("CPF válido (11 dígitos) é obrigatório.");
+            if (!val || val <= 0) return alert("Insira um valor de venda válido.");
+
+            const bonus = val * (storeConfig.perc / 100);
+            const ref = db.collection("logistas").doc(currentUser.uid).collection("clientes").doc(cpf);
+
+            try {
+                const doc = await ref.get();
+                if (doc.exists) {
+                    const novoSaldo = doc.data().saldo + bonus;
+                    const novosLogs = [{ val: bonus, date: new Date().toLocaleString('pt-BR'), type: 'Crédito' }, ...doc.data().logs].slice(0, 20);
+                    await ref.update({ saldo: novoSaldo, logs: novosLogs });
+                } else {
+                    // Sem e-mail, apenas os dados de saldo e logs
+                    await ref.set({ saldo: bonus, logs: [{ val: bonus, date: new Date().toLocaleString('pt-BR'), type: 'Crédito' }] });
+                }
+                alert("Crédito realizado!");
+                document.getElementById('v-val').value = "";
+                document.getElementById('v-cpf').value = "";
+                document.getElementById('new-client-alert').style.display = 'none';
+                livePreview();
+            } catch(e) { alert("Erro: " + e.message); }
+        }
+
+        async function loadUserData() {
+            const cpf = document.getElementById('r-cpf').value.replace(/\D/g,'');
+            if (cpf.length < 11) return;
+            const doc = await db.collection("logistas").doc(currentUser.uid).collection("clientes").doc(cpf).get();
+            const balEl = document.getElementById('r-balance');
+            const btn = document.getElementById('r-btn');
+            const logArea = document.getElementById('log-list');
+
+            if (doc.exists) {
+                const data = doc.data();
+                balEl.innerText = "R$ " + data.saldo.toLocaleString('pt-BR', {minimumFractionDigits:2});
+                btn.disabled = data.saldo <= 0;
+                logArea.innerHTML = data.logs.map(l => `
+                    <div class="log-row">
+                        <div><b>${l.type}</b><br><small>${l.date}</small></div>
+                        <div style="color:${l.val < 0 ? 'var(--danger)' : 'var(--success)'}">${l.val < 0 ? '' : '+'}${l.val.toFixed(2).replace('.', ',')}</div>
+                    </div>
+                `).join('');
+            } else {
+                balEl.innerText = "R$ 0,00";
+                btn.disabled = true;
+                logArea.innerHTML = '<p style="padding:40px; text-align:center;">Cliente não encontrado.</p>';
+            }
+        }
+
+        async function confirmRedeem() {
+            const cpf = document.getElementById('r-cpf').value.replace(/\D/g,'');
+            if (!confirm("Confirmar resgate total? Isso limpará o histórico antigo do cliente.")) return;
+            const ref = db.collection("logistas").doc(currentUser.uid).collection("clientes").doc(cpf);
+            const doc = await ref.get();
+            const val = doc.data().saldo;
+            
+            await ref.update({
+                saldo: 0,
+                logs: [{ val: -val, date: new Date().toLocaleString('pt-BR'), type: 'Resgate (Histórico Limpo)' }]
+            });
+            
+            alert("Resgate realizado com sucesso!");
+            loadUserData();
+        }
+
+        function tab(id, btn) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById('view-'+id).classList.add('active');
+            btn.classList.add('active');
+        }
+    </script>
+</body>
+</html>
